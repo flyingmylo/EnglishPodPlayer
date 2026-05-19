@@ -1,17 +1,18 @@
-# English Pod 学习平台
+# EnglishPodPlayer
 
-英语播客（English Pod）学习辅助工具，包含 365 期节目，支持字幕同步、全文对照和知识讲解。
+英语播客（English Pod Player）学习辅助工具，包含 365 期节目，支持字幕同步、全文对照和知识讲解。
 
 ## 目录结构
 
 ```
-english_pod/
+EnglishPodPlayer/
 ├── mp3/                # 365 个音频文件（编号 + 分类 - 标题）
 ├── srt/                # 365 个字幕文件（englishpod_0001.srt ~ englishpod_0365.srt）
 ├── txt/                # 365 个对话全文（主持人对谈完整文本）
 ├── pdf/                # 365 个知识点讲解 PDF
 ├── md/                 # 365 个知识点 Markdown（从 PDF 转换，用于网页渲染）
 ├── index.html          # 学习网站主页面
+├── favicon.ico         # 网站图标
 ├── manifest.json       # 节目索引（自动生成）
 ├── generate_manifest.py # 生成 manifest.json 的脚本
 └── convert_pdf_to_md.py # PDF 转 Markdown 脚本
@@ -21,12 +22,12 @@ english_pod/
 
 ```bash
 # 进入项目目录
-cd english_pod
+cd EnglishPodPlayer
 
 # 首次使用需生成索引（后续无需重复）
 npx http-server -p 8080 --cors
 # 或使用 Python
-python -m http.server 8080
+python3 -m http.server 8080
 ```
 
 浏览器打开 `http://127.0.0.1:8080`
@@ -39,6 +40,14 @@ python -m http.server 8080
 - **TXT 全文** — 主持人对谈完整文本
 - **知识讲解** — 从 PDF 转换的 Markdown，渲染为格式化 HTML（词汇列表、对话引用）
 - **PDF 原文** — 内嵌浏览器 PDF 查看器
+
+## 音频文件下载
+
+MP3 文件较大，未包含在仓库中，请从 OneDrive 下载后解压到 `mp3/` 目录：
+
+[下载 MP3 音频文件](https://1drv.ms/u/c/343dfbf2e46f8908/IQCsY_KwWS4CQ6sMi7R-TVPWAZ-Uf2ZJBS8BTIfJLa3GTis?e=NCldJK)
+
+下载后确保目录结构为 `mp3/1. Elementary - Difficult Customer.mp3` 格式。
 
 ## 注意事项
 

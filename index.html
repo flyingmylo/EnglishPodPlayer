@@ -132,9 +132,22 @@ let currentEpisode = null
 let srtSegments = []
 let currentSegmentIdx = -1
 let isSeeking = false
-const cache = { srt: {}, txt: {}, md: {} }
+const cache = { srt: {}, txt: {}, mdHtml: {} }
+let playlistItems = []
+let prevActiveSrtEl = null
 
 function padNum(n) { return n.toString().padStart(4, '0') }
+
+function findSegment(time) {
+  let lo = 0, hi = srtSegments.length - 1
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (time < srtSegments[mid].start) hi = mid - 1
+    else if (time >= srtSegments[mid].end) lo = mid + 1
+    else return mid
+  }
+  return -1
+}
 
 function timeToSec(str) {
   const [hms, ms] = str.split(',')
@@ -162,6 +175,7 @@ function parseSRT(text) {
 
 function buildPlaylist(data) {
   playlistEl.innerHTML = ''
+  playlistItems = []
   if (!data || data.length === 0) {
     document.querySelector('.content').classList.add('hidden')
     playlistEl.innerHTML = '<div class="empty-state"><div class="icon">📂</div><div class="msg">未找到音频文件</div></div>'
@@ -174,6 +188,8 @@ function buildPlaylist(data) {
     div.dataset.index = idx
     div.innerHTML = `<span class="num">${ep.number}</span><span class="title">${escHtml(ep.title)}</span>`
     div.addEventListener('click', () => selectEpisode(idx))
+    div.addEventListener('dblclick', () => { selectEpisode(idx); audio.play() })
+    playlistItems.push(div)
     playlistEl.appendChild(div)
   })
 }
@@ -184,15 +200,26 @@ function escHtml(s) {
   return d.innerHTML
 }
 
+function getActiveTab() {
+  const btn = document.querySelector('.tab-btn.active')
+  return btn ? btn.dataset.tab : 'srt'
+}
+
+function loadActiveTab(ep) {
+  const tab = getActiveTab()
+  if (tab === 'srt') loadSRT(ep)
+  else if (tab === 'txt') loadTXT(ep)
+  else if (tab === 'md') loadMD(ep)
+}
+
 function selectEpisode(idx) {
   const ep = manifest[idx]
   if (!ep) return
   currentEpisode = ep
 
-  document.querySelectorAll('.playlist-item').forEach(el => el.classList.remove('active', 'playing'))
-  const items = document.querySelectorAll('.playlist-item')
-  if (items[idx]) {
-    items[idx].classList.add('active')
+  playlistItems.forEach(el => el.classList.remove('active', 'playing'))
+  if (playlistItems[idx]) {
+    playlistItems[idx].classList.add('active')
   }
 
   playerInfo.innerHTML = `<strong>${ep.number}</strong> ${escHtml(ep.title)}`
@@ -203,9 +230,7 @@ function selectEpisode(idx) {
   audio.currentTime = 0
 
   clearSRTHighlight()
-  loadSRT(ep)
-  loadTXT(ep)
-  loadMD(ep)
+  loadActiveTab(ep)
 }
 
 function loadSRT(ep) {
@@ -246,7 +271,10 @@ function renderSRT(text) {
 }
 
 function clearSRTHighlight() {
-  srtContainer.querySelectorAll('.srt-line').forEach(el => el.classList.remove('active'))
+  if (prevActiveSrtEl) {
+    prevActiveSrtEl.classList.remove('active')
+    prevActiveSrtEl = null
+  }
   currentSegmentIdx = -1
 }
 
@@ -271,9 +299,9 @@ function loadTXT(ep) {
 }
 
 function loadMD(ep) {
-  const cached = cache.md[ep.number]
+  const cached = cache.mdHtml[ep.number]
   if (cached) {
-    mdContainer.innerHTML = marked.parse(cached)
+    mdContainer.innerHTML = cached
     return
   }
   fetch(ep.md)
@@ -282,8 +310,9 @@ function loadMD(ep) {
       return r.text()
     })
     .then(text => {
-      cache.md[ep.number] = text
-      mdContainer.innerHTML = marked.parse(text)
+      const html = marked.parse(text)
+      cache.mdHtml[ep.number] = html
+      mdContainer.innerHTML = html
     })
     .catch(() => {
       mdContainer.innerHTML = '<div class="empty-state"><div class="icon">📄</div><div class="msg">未找到讲解文件</div></div>'
@@ -299,22 +328,17 @@ audio.addEventListener('timeupdate', () => {
     if (time >= seg.start && time < seg.end) return
   }
 
-  let found = -1
-  for (let i = 0; i < srtSegments.length; i++) {
-    if (time >= srtSegments[i].start && time < srtSegments[i].end) {
-      found = i
-      break
-    }
-  }
+  const found = findSegment(time)
 
   if (found !== currentSegmentIdx) {
-    srtContainer.querySelectorAll('.srt-line').forEach(el => el.classList.remove('active'))
+    if (prevActiveSrtEl) prevActiveSrtEl.classList.remove('active')
     currentSegmentIdx = found
     if (found >= 0) {
       const activeEl = srtContainer.querySelector(`.srt-line[data-idx="${found}"]`)
       if (activeEl) {
         activeEl.classList.add('active')
         activeEl.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        prevActiveSrtEl = activeEl
       }
     }
   }
@@ -330,10 +354,9 @@ audio.addEventListener('ended', () => {
     audio.currentTime = 0
     audio.play()
   } else if (mode.value === 'sequential') {
-    const items = document.querySelectorAll('.playlist-item')
     let nextIdx = -1
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].classList.contains('active')) {
+    for (let i = 0; i < playlistItems.length; i++) {
+      if (playlistItems[i].classList.contains('active')) {
         nextIdx = i + 1
         break
       }
@@ -353,8 +376,10 @@ document.getElementById('tabs').addEventListener('click', e => {
   const tab = btn.dataset.tab
   document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'))
   document.getElementById(`tab-${tab}`).classList.add('active')
-  if (tab === 'md' && currentEpisode) {
-    loadMD(currentEpisode)
+  if (currentEpisode) {
+    if (tab === 'srt') loadSRT(currentEpisode)
+    else if (tab === 'txt') loadTXT(currentEpisode)
+    else if (tab === 'md') loadMD(currentEpisode)
   }
 })
 
