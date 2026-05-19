@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Pod 学习平台</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #f1f5f9; color: #1e293b; }
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+header { background: #1e293b; color: #fff; padding: 12px 24px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+header h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.5px; }
+header span { font-size: 13px; color: #94a3b8; }
+
+.container { display: flex; flex: 1; min-height: 0; }
+
+.sidebar { width: 300px; min-width: 300px; background: #fff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; flex-shrink: 0; }
+.sidebar-header { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+.sidebar-header h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.play-mode { display: flex; gap: 12px; font-size: 12px; }
+.play-mode label { display: flex; align-items: center; gap: 4px; cursor: pointer; color: #475569; }
+.play-mode input[type="radio"] { accent-color: #3b82f6; }
+.playlist { flex: 1; overflow-y: auto; }
+.playlist-item { padding: 8px 16px; cursor: pointer; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 8px; transition: background 0.15s; }
+.playlist-item:hover { background: #f1f5f9; }
+.playlist-item.active { background: #eff6ff; border-left: 3px solid #3b82f6; }
+.playlist-item.playing { background: #dbeafe; }
+.playlist-item .num { font-size: 12px; color: #94a3b8; font-weight: 500; min-width: 36px; }
+.playlist-item .title { font-size: 13px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+.player { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 12px 20px; flex-shrink: 0; }
+.player-info { font-size: 13px; color: #64748b; margin-bottom: 6px; }
+.player-info strong { color: #1e293b; }
+.player audio { width: 100%; height: 40px; }
+
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: #94a3b8; }
+.empty-state .icon { font-size: 48px; }
+.empty-state .msg { font-size: 16px; }
+
+.tabs { display: flex; background: #fff; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; padding: 0 16px; }
+.tab-btn { padding: 10px 20px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; color: #64748b; border-bottom: 2px solid transparent; transition: all 0.15s; }
+.tab-btn:hover { color: #334155; }
+.tab-btn.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+
+.tab-content { flex: 1; min-height: 0; position: relative; }
+.tab-pane { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; overflow: auto; }
+.tab-pane.active { display: block; }
+
+.srt-container { padding: 16px 20px; }
+.srt-line { padding: 6px 12px; margin: 2px 0; border-radius: 6px; font-size: 14px; line-height: 1.6; color: #475569; transition: all 0.15s; }
+.srt-line.active { background: #dbeafe; color: #1e40af; font-weight: 500; box-shadow: 0 1px 3px rgba(59,130,246,0.2); }
+
+.txt-container { padding: 20px 24px; font-size: 14px; line-height: 1.8; color: #334155; white-space: pre-wrap; font-family: inherit; }
+
+.md-container { padding: 20px 24px; overflow-y: auto; height: 100%; }
+.md-container h1 { font-size: 18px; font-weight: 600; margin: 0 0 12px 0; color: #1e293b; }
+.md-container h2 { font-size: 15px; font-weight: 600; margin: 20px 0 10px 0; color: #3b82f6; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+.md-container p { font-size: 14px; line-height: 1.7; color: #334155; margin: 4px 0; }
+.md-container ul { list-style: none; padding: 0; margin: 8px 0; }
+.md-container li { padding: 6px 0; font-size: 14px; line-height: 1.6; color: #475569; border-bottom: 1px solid #f1f5f9; }
+.md-container li:last-child { border-bottom: none; }
+.md-container strong { color: #1e293b; }
+.md-container em { color: #6366f1; font-style: normal; font-size: 12px; background: #eef2ff; padding: 1px 5px; border-radius: 3px; }
+.md-container hr { border: none; border-top: 1px solid #e2e8f0; margin: 16px 0; }
+
+.hidden { display: none !important; }
+
+@media (max-width: 768px) {
+  .container { flex-direction: column; }
+  .sidebar { width: 100%; min-width: unset; max-height: 200px; }
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>English Pod</h1>
+    <span>365 期英语学习 · 字幕同步 · 知识讲解</span>
+  </header>
+  <div class="container">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>播放列表</h2>
+        <div class="play-mode">
+          <label><input type="radio" name="playMode" value="sequential" checked> 顺序播放</label>
+          <label><input type="radio" name="playMode" value="loop"> 单曲循环</label>
+        </div>
+      </div>
+      <div class="playlist" id="playlist"></div>
+    </aside>
+    <main class="content">
+      <div class="player" id="playerArea">
+        <div class="player-info" id="playerInfo">请从左侧播放列表选择一期节目</div>
+        <audio id="audio" controls preload="metadata"></audio>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab-btn active" data-tab="srt">SRT 字幕</button>
+        <button class="tab-btn" data-tab="md">知识讲解</button>
+        <button class="tab-btn" data-tab="txt">TXT 全文</button>
+      </div>
+      <div class="tab-content" id="tabContent">
+        <div class="tab-pane active" id="tab-srt">
+          <div class="srt-container" id="srtContainer"></div>
+        </div>
+        <div class="tab-pane" id="tab-txt">
+          <pre class="txt-container" id="txtContainer"></pre>
+        </div>
+        <div class="tab-pane" id="tab-md">
+          <div class="md-container" id="mdContainer"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const manifestUrl = 'manifest.json'
+const audio = document.getElementById('audio')
+const playlistEl = document.getElementById('playlist')
+const playerInfo = document.getElementById('playerInfo')
+const srtContainer = document.getElementById('srtContainer')
+const txtContainer = document.getElementById('txtContainer')
+const mdContainer = document.getElementById('mdContainer')
+
+let manifest = []
+let currentEpisode = null
+let srtSegments = []
+let currentSegmentIdx = -1
+let isSeeking = false
+const cache = { srt: {}, txt: {}, md: {} }
+
+function padNum(n) { return n.toString().padStart(4, '0') }
+
+function timeToSec(str) {
+  const [hms, ms] = str.split(',')
+  const [h, m, s] = hms.split(':').map(Number)
+  return h * 3600 + m * 60 + s + parseInt(ms || '0') / 1000
+}
+
+function parseSRT(text) {
+  const segments = []
+  const blocks = text.trim().split(/\n\n+/)
+  for (const block of blocks) {
+    const lines = block.trim().split('\n')
+    if (lines.length < 3) continue
+    const timeMatch = lines[1].match(/(\d{2}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2},\d{3})/)
+    if (!timeMatch) continue
+    segments.push({
+      id: parseInt(lines[0]) || 0,
+      start: timeToSec(timeMatch[1]),
+      end: timeToSec(timeMatch[2]),
+      text: lines.slice(2).join('\n')
+    })
+  }
+  return segments
+}
+
+function buildPlaylist(data) {
+  playlistEl.innerHTML = ''
+  if (!data || data.length === 0) {
+    document.querySelector('.content').classList.add('hidden')
+    playlistEl.innerHTML = '<div class="empty-state"><div class="icon">📂</div><div class="msg">未找到音频文件</div></div>'
+    return
+  }
+  document.querySelector('.content').classList.remove('hidden')
+  data.forEach((ep, idx) => {
+    const div = document.createElement('div')
+    div.className = 'playlist-item'
+    div.dataset.index = idx
+    div.innerHTML = `<span class="num">${ep.number}</span><span class="title">${escHtml(ep.title)}</span>`
+    div.addEventListener('click', () => selectEpisode(idx))
+    playlistEl.appendChild(div)
+  })
+}
+
+function escHtml(s) {
+  const d = document.createElement('div')
+  d.textContent = s
+  return d.innerHTML
+}
+
+function selectEpisode(idx) {
+  const ep = manifest[idx]
+  if (!ep) return
+  currentEpisode = ep
+
+  document.querySelectorAll('.playlist-item').forEach(el => el.classList.remove('active', 'playing'))
+  const items = document.querySelectorAll('.playlist-item')
+  if (items[idx]) {
+    items[idx].classList.add('active')
+  }
+
+  playerInfo.innerHTML = `<strong>${ep.number}</strong> ${escHtml(ep.title)}`
+
+  const audioSrc = encodeURI(ep.mp3)
+  audio.src = audioSrc
+  audio.load()
+  audio.currentTime = 0
+
+  clearSRTHighlight()
+  loadSRT(ep)
+  loadTXT(ep)
+  loadMD(ep)
+}
+
+function loadSRT(ep) {
+  const cached = cache.srt[ep.number]
+  if (cached) {
+    renderSRT(cached)
+    return
+  }
+  fetch(ep.srt)
+    .then(r => {
+      if (!r.ok) throw new Error('Not found')
+      return r.text()
+    })
+    .then(text => {
+      cache.srt[ep.number] = text
+      renderSRT(text)
+    })
+    .catch(() => {
+      srtContainer.innerHTML = '<div class="empty-state"><div class="icon">📄</div><div class="msg">未找到字幕文件</div></div>'
+    })
+}
+
+function renderSRT(text) {
+  srtSegments = parseSRT(text)
+  currentSegmentIdx = -1
+  srtContainer.innerHTML = ''
+  if (srtSegments.length === 0) {
+    srtContainer.innerHTML = '<div class="empty-state"><div class="msg">字幕内容为空</div></div>'
+    return
+  }
+  srtSegments.forEach((seg, i) => {
+    const div = document.createElement('div')
+    div.className = 'srt-line'
+    div.dataset.idx = i
+    div.textContent = seg.text
+    srtContainer.appendChild(div)
+  })
+}
+
+function clearSRTHighlight() {
+  srtContainer.querySelectorAll('.srt-line').forEach(el => el.classList.remove('active'))
+  currentSegmentIdx = -1
+}
+
+function loadTXT(ep) {
+  const cached = cache.txt[ep.number]
+  if (cached) {
+    txtContainer.textContent = cached
+    return
+  }
+  fetch(ep.txt)
+    .then(r => {
+      if (!r.ok) throw new Error('Not found')
+      return r.text()
+    })
+    .then(text => {
+      cache.txt[ep.number] = text
+      txtContainer.textContent = text
+    })
+    .catch(() => {
+      txtContainer.textContent = '未找到文本文件'
+    })
+}
+
+function loadMD(ep) {
+  const cached = cache.md[ep.number]
+  if (cached) {
+    mdContainer.innerHTML = marked.parse(cached)
+    return
+  }
+  fetch(ep.md)
+    .then(r => {
+      if (!r.ok) throw new Error('Not found')
+      return r.text()
+    })
+    .then(text => {
+      cache.md[ep.number] = text
+      mdContainer.innerHTML = marked.parse(text)
+    })
+    .catch(() => {
+      mdContainer.innerHTML = '<div class="empty-state"><div class="icon">📄</div><div class="msg">未找到讲解文件</div></div>'
+    })
+}
+
+audio.addEventListener('timeupdate', () => {
+  if (srtSegments.length === 0 || isSeeking) return
+  const time = audio.currentTime
+
+  if (currentSegmentIdx >= 0 && currentSegmentIdx < srtSegments.length) {
+    const seg = srtSegments[currentSegmentIdx]
+    if (time >= seg.start && time < seg.end) return
+  }
+
+  let found = -1
+  for (let i = 0; i < srtSegments.length; i++) {
+    if (time >= srtSegments[i].start && time < srtSegments[i].end) {
+      found = i
+      break
+    }
+  }
+
+  if (found !== currentSegmentIdx) {
+    srtContainer.querySelectorAll('.srt-line').forEach(el => el.classList.remove('active'))
+    currentSegmentIdx = found
+    if (found >= 0) {
+      const activeEl = srtContainer.querySelector(`.srt-line[data-idx="${found}"]`)
+      if (activeEl) {
+        activeEl.classList.add('active')
+        activeEl.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }
+    }
+  }
+})
+
+audio.addEventListener('seeking', () => { isSeeking = true })
+audio.addEventListener('seeked', () => { isSeeking = false })
+
+audio.addEventListener('ended', () => {
+  const mode = document.querySelector('input[name="playMode"]:checked')
+  if (!mode) return
+  if (mode.value === 'loop') {
+    audio.currentTime = 0
+    audio.play()
+  } else if (mode.value === 'sequential') {
+    const items = document.querySelectorAll('.playlist-item')
+    let nextIdx = -1
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].classList.contains('active')) {
+        nextIdx = i + 1
+        break
+      }
+    }
+    if (nextIdx >= 0 && nextIdx < manifest.length) {
+      selectEpisode(nextIdx)
+      audio.play()
+    }
+  }
+})
+
+document.getElementById('tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab-btn')
+  if (!btn) return
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'))
+  btn.classList.add('active')
+  const tab = btn.dataset.tab
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'))
+  document.getElementById(`tab-${tab}`).classList.add('active')
+  if (tab === 'md' && currentEpisode) {
+    loadMD(currentEpisode)
+  }
+})
+
+fetch(manifestUrl)
+  .then(r => {
+    if (!r.ok) throw new Error('Failed to load manifest')
+    return r.json()
+  })
+  .then(data => {
+    manifest = data
+    if (!manifest || manifest.length === 0) {
+      playlistEl.innerHTML = '<div class="empty-state"><div class="icon">📂</div><div class="msg">未找到音频文件，请检查 mp3 目录</div></div>'
+      return
+    }
+    buildPlaylist(manifest)
+    selectEpisode(0)
+  })
+  .catch(() => {
+    playlistEl.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><div class="msg">无法加载播放列表，请确保 manifest.json 存在</div></div>'
+  })
+</script>
+</body>
+</html>
