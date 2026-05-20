@@ -6,13 +6,13 @@
 
 ```
 EnglishPodPlayer/
+├── assets/             # 静态资源（网站图标、示例图片）
 ├── mp3/                # 365 个音频文件（编号 + 分类 - 标题）
 ├── srt/                # 365 个字幕文件（englishpod_0001.srt ~ englishpod_0365.srt）
 ├── txt/                # 365 个对话全文（主持人对谈完整文本）
 ├── pdf/                # 365 个知识点讲解 PDF
 ├── md/                 # 365 个知识点 Markdown（从 PDF 转换，用于网页渲染）
 ├── index.html          # 学习网站主页面
-├── favicon.ico         # 网站图标
 ├── manifest.json       # 节目索引（自动生成）
 ├── generate_manifest.py # 生成 manifest.json 的脚本
 └── convert_pdf_to_md.py # PDF 转 Markdown 脚本
@@ -32,6 +32,12 @@ python3 -m http.server 8080
 
 浏览器打开 `http://127.0.0.1:8080`
 
+## 截图预览
+
+![字幕同步](assets/Snipaste_2026-05-20_11-07-39.png)
+
+![知识讲解](assets/Snipaste_2026-05-20_11-06-51.png)
+
 ## 功能介绍
 
 - **左侧播放列表** — 显示全部 365 期节目，点击选择
@@ -39,7 +45,6 @@ python3 -m http.server 8080
 - **SRT 字幕** — 字幕与音频播放进度实时同步高亮，自动滚动
 - **TXT 全文** — 主持人对谈完整文本
 - **知识讲解** — 从 PDF 转换的 Markdown，渲染为格式化 HTML（词汇列表、对话引用）
-- **PDF 原文** — 内嵌浏览器 PDF 查看器
 
 ## 音频文件下载
 
